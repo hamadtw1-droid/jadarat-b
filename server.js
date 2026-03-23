@@ -101,8 +101,51 @@ async function runScraper() {
                 document.cookie = "lang=ar; path=/";
             });
 
-            // انتظار الاستجابات من الـ API المعترض
+        // انتظار الاستجابات من الـ API المعترض
             await new Promise(r => setTimeout(r, 8000));
+        }
+
+        console.log(`\n🌐 جاري مسح قطاع: لينكدإن (حائل) ...`);
+        try {
+            await page.goto('https://www.linkedin.com/jobs/search?keywords=&location=Hail%2C%20Saudi%20Arabia&f_TPR=r86400', { waitUntil: 'networkidle2', timeout: 60000 });
+            await new Promise(r => setTimeout(r, 6000));
+            const linkedinJobs = await page.evaluate(() => {
+                const results = [];
+                document.querySelectorAll('ul.jobs-search__results-list > li').forEach(jobCard => {
+                    const titleElement = jobCard.querySelector('h3.base-search-card__title');
+                    const companyElement = jobCard.querySelector('h4.base-search-card__subtitle');
+                    const locationElement = jobCard.querySelector('span.job-search-card__location');
+                    const linkElement = jobCard.querySelector('a.base-card__full-link');
+                    if (titleElement) {
+                        let titleText = titleElement.innerText.trim();
+                        let compText = companyElement ? companyElement.innerText.trim() : 'جهة غير محددة';
+                        let link = linkElement ? linkElement.href : '';
+                        if(link.includes('?')) link = link.split('?')[0];
+                        
+                        // شرط جديد: قبول الوظيفة فقط إذا كان العنوان أو جهة العمل تحتوي حروفاً عربية
+                        const hasArabic = /[\u0600-\u06FF]/.test(titleText) || /[\u0600-\u06FF]/.test(compText) || titleText.includes('حائل');
+                        
+                        if (hasArabic) {
+                            results.push({
+                                id: 'LI-' + Math.random().toString(),
+                                title: titleText,
+                                company: compText,
+                                location: locationElement ? locationElement.innerText.trim() : 'حائل',
+                                url: link,
+                                category: 'لينكدإن (حائل)',
+                                vacancies: 'غير محدد',
+                                date: new Date().toLocaleDateString('ar-SA'),
+                                source: 'LinkedIn'
+                            });
+                        }
+                    }
+                });
+                return results;
+            });
+            allJobData = allJobData.concat(linkedinJobs);
+            console.log(`✅ تم إيجاد ${linkedinJobs.length} وظيفة في لينكدإن (حائل)`);
+        } catch(err) {
+            console.log("⚠️ تعذر جلب وظائف لينكدإن", err);
         }
 
         // إزالة التكرارات
