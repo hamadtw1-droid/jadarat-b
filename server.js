@@ -68,7 +68,6 @@ async function runScraper() {
                             let location = (job.Cities && job.Cities.List && job.Cities.List.length > 0) ? job.Cities.List[0].Name : "غير محدد";
                             let tabNum = currentCategory.includes("التعاقد") ? "4" : "1";
                             let jUrl = job.JobIdEncrypted ? `https://jadarat.sa/JobDetails?Param=${encodeURIComponent(job.JobIdEncrypted)}&JobTab=${tabNum}&IsFromJobfair=false` : "";
-                            
                             if (title && title !== "بدون مسمى") {
                                 allJobData.push({
                                     id: job.JobIdEncrypted || Math.random().toString(),
@@ -101,8 +100,12 @@ async function runScraper() {
                 document.cookie = "lang=ar; path=/";
             });
 
-        // انتظار الاستجابات من الـ API المعترض
-            await new Promise(r => setTimeout(r, 8000));
+            // انتظار الاستجابات من الـ API المعترض وتقليب الصفحات جيدا
+            await new Promise(r => setTimeout(r, 6000));
+            await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+            await new Promise(r => setTimeout(r, 4000));
+            await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+            await new Promise(r => setTimeout(r, 4000));
         }
 
         console.log(`\n🌐 جاري مسح قطاع: لينكدإن (حائل) ...`);
@@ -172,7 +175,8 @@ async function runScraper() {
             const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || `${tPart1}:${tPart2}`;
             const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID || "1411425836";
             
-            if (TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID && newJobs.length > 0 && oldJobs.length > 0) {
+            // قمنا بإزالة شرط oldJobs.length لكي يرسل الوظائف فور سحبها كأول مرة بدلاً من الانتظار للمرة الثانية
+            if (TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID && newJobs.length > 0) {
                 console.log(`🚀 جاري إرسال إشعارات التليغرام...`);
                 for (const [i, job] of newJobs.entries()) {
                     setTimeout(async () => {
